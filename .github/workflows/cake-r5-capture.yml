@@ -1,4 +1,5 @@
 name: CAKE R5 LIVE SCREENSHOT CAPTURE
+# QA runner revision: V1.1 - execute capture.mjs from repository workspace so local node_modules/playwright resolves.
 on:
   workflow_dispatch:
   push:
@@ -25,7 +26,7 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Capture current LIVE screens
         run: |
-          cat > /tmp/capture.mjs <<'JS'
+          cat > capture.mjs <<'JS'
           import { chromium } from 'playwright';
           import fs from 'node:fs';
           const BASE='https://dpromstk2000-lab.github.io/dpro-cake-line-liff/';
@@ -76,7 +77,7 @@ jobs:
           console.log(JSON.stringify(report,null,2));
           if(report.result!=='PASS') process.exitCode=1;
           JS
-          node /tmp/capture.mjs
+          node capture.mjs
       - name: Upload LIVE screenshot evidence
         if: always()
         uses: actions/upload-artifact@v4
