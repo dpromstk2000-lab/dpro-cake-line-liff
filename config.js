@@ -15,3 +15,19 @@ window.DPRO_CAKE_CONFIG = Object.freeze({
     sage: "#3d7a62",
   }),
 });
+
+// DPRO TUTORIAL STANDARD V1.1 / CAKE R3
+(()=>{
+  const STYLE_ID='dpro-tutorial-cake-v11-css';
+  const SCRIPT_ID='dpro-tutorial-cake-v11-js';
+  if(!document.getElementById(STYLE_ID)){
+    const link=document.createElement('link');
+    link.id=STYLE_ID; link.rel='stylesheet'; link.href='tutorial.css?v=CAKE-R3-20260828';
+    document.head.appendChild(link);
+  }
+  if(!document.getElementById(SCRIPT_ID)){
+    const script=document.createElement('script');
+    script.id=SCRIPT_ID; script.src='tutorial.js?v=CAKE-R3-20260828'; script.defer=true;
+    document.head.appendChild(script);
+  }
+})();

@@ -1,235 +1,32 @@
 <!doctype html>
-<!-- DPRO LIVE DEMO COMMON TEMPLATE V1.0 LOCK / CONFIGURABLE TEMPLATE -->
+<!-- DPRO LIVE DEMO COMMON TEMPLATE V1.0 LOCK / CAKE + TUTORIAL V1.1 R3 -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow,noarchive">
-<title id="pageTitle">DPRO 公開操作デモ・画面一覧</title>
+<title>DPRO ケーキ・洋菓子 LINE｜公開操作デモ・画面一覧</title>
+<link rel="stylesheet" href="tutorial.css?v=CAKE-R3-20260828">
 <style>
-:root{
-  --bg:#fff9f2;--card:#fff;--ink:#4b2e2b;--muted:#736763;--line:#eaded2;
-  --brand:#b33a5b;--deep:#4b2e2b;--brand2:#b88a3b;--soft:#fff0f4;
-  --shadow:0 16px 46px rgba(44,37,32,.10)
-}
-*{box-sizing:border-box}
-html{background:var(--bg);scroll-behavior:smooth}
-body{margin:0;min-height:100vh;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;line-height:1.65;background:linear-gradient(180deg,#fff 0%,var(--bg) 100%)}
-a{color:inherit}.page{width:min(1140px,calc(100% - 24px));margin:0 auto;padding:20px 0 48px}
-.hero{position:relative;overflow:hidden;padding:34px;border-radius:28px;color:#fff;background:linear-gradient(135deg,var(--deep),var(--brand) 63%,var(--brand2));box-shadow:0 23px 58px rgba(35,30,27,.20)}
-.hero:after{content:"";position:absolute;right:-95px;bottom:-150px;width:290px;height:290px;border-radius:50%;background:rgba(255,255,255,.07)}
-.kicker{position:relative;z-index:1;font-size:11px;font-weight:1000;letter-spacing:.14em;opacity:.9}
-.hero h1{position:relative;z-index:1;margin:10px 0 0;font-size:clamp(28px,5vw,49px);line-height:1.24}
-.hero p{position:relative;z-index:1;max-width:830px;margin:13px 0 0;font-size:14px;opacity:.93}
-.hero-actions{position:relative;z-index:1;display:flex;gap:9px;flex-wrap:wrap;margin-top:20px}
-.button{min-height:45px;display:inline-flex;align-items:center;justify-content:center;padding:9px 15px;border-radius:999px;text-decoration:none;font-size:12px;font-weight:950}
-.button-light{color:var(--deep);background:#fff}.button-ghost{color:#fff;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.09)}
-.notice{margin-top:15px;padding:15px 17px;border:1px solid #e5cda3;border-radius:15px;background:#fff5e5;color:#725013;font-size:12px;font-weight:760}
-.demo-info{margin-top:16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.demo-info>div{padding:14px;border:1px solid var(--line);border-radius:15px;background:rgba(255,255,255,.96);box-shadow:var(--shadow)}
-.demo-info small{display:block;color:var(--brand);font-size:9px;font-weight:1000;letter-spacing:.08em}.demo-info strong{display:block;margin-top:4px;font-size:14px}
-.section-head{margin:32px 0 15px}.section-head small{color:var(--brand);font-size:10px;font-weight:1000;letter-spacing:.12em}.section-head h2{margin:5px 0 0;font-size:clamp(23px,4vw,34px)}.section-head p{max-width:840px;margin:7px 0 0;color:var(--muted);font-size:13px}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
-.card{min-width:0;padding:20px;border:1px solid var(--line);border-radius:20px;background:rgba(255,255,255,.98);box-shadow:var(--shadow)}
-.card-number{color:var(--brand);font-size:10px;font-weight:1000;letter-spacing:.1em}.card h3{margin:7px 0 0;font-size:21px;line-height:1.4}.card p{margin:8px 0 0;color:var(--muted);font-size:12px}
-.pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.pills span{padding:5px 8px;border-radius:999px;background:var(--soft);color:var(--deep);font-size:9px;font-weight:900}
-.card-note{margin-top:13px;padding:11px;border-radius:12px;background:var(--soft);color:#675a54;font-size:11px}.card-note b{color:var(--deep)}
-.card-actions{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:15px}
-.open,.official{min-height:44px;display:flex;align-items:center;justify-content:center;padding:9px 13px;border-radius:12px;text-decoration:none;font-size:10px;font-weight:950}
-.open{color:#fff;background:linear-gradient(135deg,var(--deep),var(--brand2))}.official{color:var(--deep);border:1px solid var(--line);background:var(--soft)}
-.flow{margin-top:14px;padding:19px;border:1px solid var(--line);border-radius:19px;background:#fff;box-shadow:var(--shadow)}
-.flow-grid{display:grid;grid-template-columns:repeat(var(--flow-cols,5),minmax(0,1fr));gap:8px}
-.flow-step{padding:12px;border-radius:12px;background:var(--soft)}.flow-step b{display:block;color:var(--brand);font-size:10px}.flow-step strong{display:block;margin-top:4px;font-size:11px}.flow-step.same{border:1px dashed #cdbfb6}
-.footer{margin-top:26px;color:#82736c;font-size:10px;text-align:center}
-@media(max-width:900px){.flow-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:760px){.hero{padding:25px 20px}.demo-info,.grid,.flow-grid{grid-template-columns:1fr}}
-@media(max-width:420px){.page{width:min(100% - 16px,1140px)}.card-actions{grid-template-columns:1fr}}
+:root{--bg:#fff9f2;--card:#fff;--ink:#4b2e2b;--muted:#736763;--line:#eaded2;--brand:#b33a5b;--deep:#4b2e2b;--brand2:#b88a3b;--soft:#fff0f4;--shadow:0 16px 46px rgba(44,37,32,.10)}
+*{box-sizing:border-box}html{background:var(--bg);scroll-behavior:smooth}body{margin:0;min-height:100vh;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;line-height:1.65;background:linear-gradient(180deg,#fff 0%,var(--bg) 100%)}a{color:inherit}.page{width:min(1140px,calc(100% - 24px));margin:0 auto;padding:20px 0 48px}.hero{position:relative;overflow:hidden;padding:34px;border-radius:28px;color:#fff;background:linear-gradient(135deg,var(--deep),var(--brand) 63%,var(--brand2));box-shadow:0 23px 58px rgba(35,30,27,.20)}.hero:after{content:"";position:absolute;right:-95px;bottom:-150px;width:290px;height:290px;border-radius:50%;background:rgba(255,255,255,.07)}.kicker{position:relative;z-index:1;font-size:11px;font-weight:1000;letter-spacing:.14em;opacity:.9}.hero h1{position:relative;z-index:1;margin:10px 0 0;font-size:clamp(28px,5vw,49px);line-height:1.24}.hero p{position:relative;z-index:1;max-width:830px;margin:13px 0 0;font-size:14px;opacity:.93}.hero-actions{position:relative;z-index:1;display:flex;gap:9px;flex-wrap:wrap;margin-top:20px}.button{min-height:45px;display:inline-flex;align-items:center;justify-content:center;padding:9px 15px;border-radius:999px;text-decoration:none;font-size:12px;font-weight:950}.button-light{color:var(--deep);background:#fff}.button-ghost{color:#fff;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.09)}.notice{margin-top:15px;padding:15px 17px;border:1px solid #e5cda3;border-radius:15px;background:#fff5e5;color:#725013;font-size:12px;font-weight:760}.demo-info{margin-top:16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.demo-info>div{padding:14px;border:1px solid var(--line);border-radius:15px;background:rgba(255,255,255,.96);box-shadow:var(--shadow)}.demo-info small{display:block;color:var(--brand);font-size:9px;font-weight:1000;letter-spacing:.08em}.demo-info strong{display:block;margin-top:4px;font-size:14px}.section-head{margin:32px 0 15px}.section-head small{color:var(--brand);font-size:10px;font-weight:1000;letter-spacing:.12em}.section-head h2{margin:5px 0 0;font-size:clamp(23px,4vw,34px)}.section-head p{max-width:840px;margin:7px 0 0;color:var(--muted);font-size:13px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.card{min-width:0;padding:20px;border:1px solid var(--line);border-radius:20px;background:rgba(255,255,255,.98);box-shadow:var(--shadow)}.card-number{color:var(--brand);font-size:10px;font-weight:1000;letter-spacing:.1em}.card h3{margin:7px 0 0;font-size:21px;line-height:1.4}.card p{margin:8px 0 0;color:var(--muted);font-size:12px}.pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.pills span{padding:5px 8px;border-radius:999px;background:var(--soft);color:var(--deep);font-size:9px;font-weight:900}.card-note{margin-top:13px;padding:11px;border-radius:12px;background:var(--soft);color:#675a54;font-size:11px}.card-note b{color:var(--deep)}.card-actions{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:15px}.open,.official{min-height:44px;display:flex;align-items:center;justify-content:center;padding:9px 13px;border-radius:12px;text-decoration:none;font-size:10px;font-weight:950}.open{color:#fff;background:linear-gradient(135deg,var(--deep),var(--brand2))}.official{color:var(--deep);border:1px solid var(--line);background:var(--soft)}.flow{margin-top:14px;padding:19px;border:1px solid var(--line);border-radius:19px;background:#fff;box-shadow:var(--shadow)}.flow-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.flow-step{padding:12px;border-radius:12px;background:var(--soft)}.flow-step b{display:block;color:var(--brand);font-size:10px}.flow-step strong{display:block;margin-top:4px;font-size:11px}.flow-step.same{border:1px dashed #cdbfb6}.footer{margin-top:26px;color:#82736c;font-size:10px;text-align:center}@media(max-width:900px){.flow-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:760px){.hero{padding:25px 20px}.demo-info,.grid,.flow-grid{grid-template-columns:1fr}}@media(max-width:420px){.page{width:min(100% - 16px,1140px)}.card-actions{grid-template-columns:1fr}}
 </style>
+<script defer src="tutorial.js?v=CAKE-R3-20260828"></script>
 </head>
 <body>
 <main class="page">
-<section class="hero">
-  <div class="kicker">PUBLIC OPERATION DEMO / V1.0</div>
-  <h1 id="heroTitle"></h1>
-  <p id="heroCopy"></p>
-  <div class="hero-actions">
-    <a class="button button-light" id="officialLink">公式の機能・料金説明を見る</a>
-    <a class="button button-ghost" id="primaryDemoLink">まず体験する</a>
-  </div>
+<section class="hero"><div class="kicker">PUBLIC OPERATION DEMO / V1.0</div><h1>DPRO ケーキ・洋菓子 LINE<br>公開操作デモ・画面一覧</h1><p>写真で商品を選び、当日取り置き・事前予約へ進み、店舗側の製作、支払い確認、受け渡しまで。ケーキ予約の前後を一つにつなぐ流れを、実画面で確認できます。</p><div class="hero-actions"><a class="button button-light" href="https://dpromstk2000-lab.github.io/dpro-line-systems-site/lp-cake.html">公式の機能・料金説明を見る</a><a class="button button-ghost" href="index.html?demo=1&v=CAKE-16">まず体験する</a></div></section>
+<div class="notice">公開デモでは実在する氏名・電話番号・アレルギー情報・メッセージ内容・決済情報を入力しないでください。必ず架空の予約・商品情報だけを使用してください。</div>
+<section class="demo-info" aria-label="デモ利用情報"><div><small>CUSTOMER FLOW</small><strong>写真選択 → 取り置き/予約 → 製作 → 支払い → 受渡し</strong></div><div><small>DEMO INFO</small><strong>管理コード 1234 / 架空データのみ</strong></div><div><small>SCREEN STRUCTURE</small><strong>4画面で5ステップ（03–04は同じSTAFF iPad）</strong></div></section>
+<div class="section-head"><small>CHOOSE A SCREEN</small><h2>確認する画面を選択</h2><p>最初に01の商品カタログ・予約を確認し、予約詳細、スタッフ製作・受け渡し、オーナー管理へ進みます。</p></div>
+<section class="grid" id="screenGrid">
+<article class="card"><div class="card-number">01 / CUSTOMER / PRIMARY</div><h3>写真付き商品カタログ・予約</h3><p>写真付きの商品から、当日取り置きや事前予約・商品相談へ進むお客様画面です。</p><div class="pills"><span>写真付き商品</span><span>取り置き</span><span>事前予約</span></div><div class="card-note"><b>確認ポイント：</b>LPの最重要訴求を最初に確認します。</div><div class="card-actions"><a class="open" href="index.html?demo=1&v=CAKE-16">商品・予約デモを開く</a><a class="official" href="https://dpromstk2000-lab.github.io/dpro-line-systems-site/lp-cake.html">機能説明</a></div></article>
+<article class="card"><div class="card-number">02 / CUSTOMER / RESERVATION</div><h3>予約内容・商品詳細の確認</h3><p>受取日時、商品内容、予約状態などをお客様側で確認する予約ページです。</p><div class="pills"><span>予約確認</span><span>商品詳細</span><span>受取日時</span></div><div class="card-note"><b>確認ポイント：</b>デモ用の架空予約情報で確認します。</div><div class="card-actions"><a class="open" href="member.html?demo=1">予約確認を開く</a><a class="official" href="https://dpromstk2000-lab.github.io/dpro-line-systems-site/lp-cake.html">機能説明</a></div></article>
+<article class="card"><div class="card-number">03–04 / STAFF / PRODUCTION · SAME SCREEN</div><h3>製作・支払い確認・受け渡し</h3><p>店舗iPadで予約を製作工程へ進め、支払い確認と受け渡し完了まで処理します。</p><div class="pills"><span>製作管理</span><span>支払い確認</span><span>受け渡し</span></div><div class="card-note"><b>確認ポイント：</b>demo=1では管理コード1234が自動設定されます。</div><div class="card-actions"><a class="open" href="owner-ipad.html?demo=1">スタッフiPadを開く</a><a class="official" href="https://dpromstk2000-lab.github.io/dpro-line-systems-site/lp-cake.html">機能説明</a></div></article>
+<article class="card"><div class="card-number">05 / OWNER / MANAGEMENT</div><h3>商品・カタログ・店舗管理</h3><p>商品、カタログ、注文、営業条件などをオーナーPCで管理します。</p><div class="pills"><span>商品管理</span><span>カタログ</span><span>店舗管理</span></div><div class="card-note"><b>確認ポイント：</b>公開デモでは実在する商品・顧客情報を登録しません。</div><div class="card-actions"><a class="open" href="owner.html?demo=1">オーナー管理を開く</a><a class="official" href="https://dpromstk2000-lab.github.io/dpro-line-systems-site/lp-cake.html">機能説明</a></div></article>
 </section>
-
-<div class="notice" id="notice"></div>
-
-<section class="demo-info" id="quickInfo" aria-label="デモ利用情報"></section>
-
-<div class="section-head">
-  <small>CHOOSE A SCREEN</small>
-  <h2>確認する画面を選択</h2>
-  <p id="screenIntro"></p>
-</div>
-
-<section class="grid" id="screenGrid"></section>
-
-<div class="section-head">
-  <small>RECOMMENDED JOURNEY</small>
-  <h2>おすすめの確認順</h2>
-  <p id="journeyIntro"></p>
-</div>
-<section class="flow"><div class="flow-grid" id="flowGrid"></div></section>
-
-<div class="footer" id="footer"></div>
+<div class="section-head"><small>RECOMMENDED JOURNEY</small><h2>おすすめの確認順</h2><p>商品選択から製作、支払い確認、受け渡し、管理までをこの順番で確認します。</p></div>
+<section class="flow"><div class="flow-grid" id="flowGrid"><div class="flow-step"><b>01</b><strong>写真付き商品を選び、取り置き・事前予約へ進む</strong></div><div class="flow-step"><b>02</b><strong>予約内容・受取日時・商品詳細を確認する</strong></div><div class="flow-step"><b>03</b><strong>スタッフiPadで製作状況を進める</strong></div><div class="flow-step same"><b>04</b><strong>同じスタッフiPadで支払い確認・受け渡しを完了する</strong></div><div class="flow-step"><b>05</b><strong>オーナーPCで商品・カタログ・営業条件を管理する</strong></div></div></section>
+<div class="footer">DPRO ケーキ・洋菓子 LINE / 公開操作デモ</div>
 </main>
-
-<script>
-/*
-  DPRO LIVE DEMO COMMON TEMPLATE V1.0
-  ------------------------------------------------------------
-  変更してよいのは CONFIG の値とCSS変数のブランド色のみ。
-  DOM骨格・セクション順・公開注意・CHOOSE A SCREEN・
-  RECOMMENDED JOURNEYはCOMMON TEMPLATE V1.0 LOCK対象。
-*/
-const CONFIG = {
-  "systemName": "DPRO ケーキ・洋菓子 LINE",
-  "pageTitle": "DPRO ケーキ・洋菓子 LINE｜公開操作デモ・画面一覧",
-  "heroCopy": "写真で商品を選び、当日取り置き・事前予約へ進み、店舗側の製作、支払い確認、受け渡しまで。ケーキ予約の前後を一つにつなぐ流れを、実画面で確認できます。",
-  "officialUrl": "https://dpromstk2000-lab.github.io/dpro-line-systems-site/lp-cake.html",
-  "primaryDemoUrl": "https://dpromstk2000-lab.github.io/dpro-cake-line-liff/index.html?demo=1&v=CAKE-16",
-  "notice": "公開デモでは実在する氏名・電話番号・アレルギー情報・メッセージ内容・決済情報を入力しないでください。必ず架空の予約・商品情報だけを使用してください。",
-  "screenIntro": "最初に01の商品カタログ・予約を確認し、予約詳細、スタッフ製作・受け渡し、オーナー管理へ進みます。",
-  "journeyIntro": "商品選択から製作、支払い確認、受け渡し、管理までをこの順番で確認します。",
-  "adminCode": "1234",
-  "quickInfo": [
-    {
-      "label": "CUSTOMER FLOW",
-      "text": "写真選択 → 取り置き/予約 → 製作 → 支払い → 受渡し"
-    },
-    {
-      "label": "DEMO INFO",
-      "text": "管理コード 1234 / 架空データのみ"
-    },
-    {
-      "label": "SCREEN STRUCTURE",
-      "text": "4画面で5ステップ（03–04は同じSTAFF iPad）"
-    }
-  ],
-  "screens": [
-    {
-      "step": "01 / CUSTOMER / PRIMARY",
-      "title": "写真付き商品カタログ・予約",
-      "description": "写真付きの商品から、当日取り置きや事前予約・商品相談へ進むお客様画面です。",
-      "tags": [
-        "写真付き商品",
-        "取り置き",
-        "事前予約"
-      ],
-      "note": "LPの最重要訴求を最初に確認します。",
-      "url": "https://dpromstk2000-lab.github.io/dpro-cake-line-liff/index.html?demo=1&v=CAKE-16",
-      "cta": "商品・予約デモを開く",
-      "officialUrl": "https://dpromstk2000-lab.github.io/dpro-line-systems-site/lp-cake.html"
-    },
-    {
-      "step": "02 / CUSTOMER / RESERVATION",
-      "title": "予約内容・商品詳細の確認",
-      "description": "受取日時、商品内容、予約状態などをお客様側で確認する予約ページです。",
-      "tags": [
-        "予約確認",
-        "商品詳細",
-        "受取日時"
-      ],
-      "note": "デモ用の架空予約情報で確認します。",
-      "url": "https://dpromstk2000-lab.github.io/dpro-cake-line-liff/member.html?demo=1",
-      "cta": "予約確認を開く",
-      "officialUrl": "https://dpromstk2000-lab.github.io/dpro-line-systems-site/lp-cake.html"
-    },
-    {
-      "step": "03–04 / STAFF / PRODUCTION · SAME SCREEN",
-      "title": "製作・支払い確認・受け渡し",
-      "description": "店舗iPadで予約を製作工程へ進め、支払い確認と受け渡し完了まで処理します。",
-      "tags": [
-        "製作管理",
-        "支払い確認",
-        "受け渡し"
-      ],
-      "note": "demo=1では管理コード1234が自動設定されます。",
-      "url": "https://dpromstk2000-lab.github.io/dpro-cake-line-liff/owner-ipad.html?demo=1",
-      "cta": "スタッフiPadを開く",
-      "officialUrl": "https://dpromstk2000-lab.github.io/dpro-line-systems-site/lp-cake.html"
-    },
-    {
-      "step": "05 / OWNER / MANAGEMENT",
-      "title": "商品・カタログ・店舗管理",
-      "description": "商品、カタログ、注文、営業条件などをオーナーPCで管理します。",
-      "tags": [
-        "商品管理",
-        "カタログ",
-        "店舗管理"
-      ],
-      "note": "公開デモでは実在する商品・顧客情報を登録しません。",
-      "url": "https://dpromstk2000-lab.github.io/dpro-cake-line-liff/owner.html?demo=1",
-      "cta": "オーナー管理を開く",
-      "officialUrl": "https://dpromstk2000-lab.github.io/dpro-line-systems-site/lp-cake.html"
-    }
-  ],
-  "journey": [
-    {
-      "step": "01",
-      "text": "写真付き商品を選び、取り置き・事前予約へ進む"
-    },
-    {
-      "step": "02",
-      "text": "予約内容・受取日時・商品詳細を確認する"
-    },
-    {
-      "step": "03",
-      "text": "スタッフiPadで製作状況を進める"
-    },
-    {
-      "step": "04",
-      "text": "同じスタッフiPadで支払い確認・受け渡しを完了する",
-      "sameScreen": true
-    },
-    {
-      "step": "05",
-      "text": "オーナーPCで商品・カタログ・営業条件を管理する"
-    }
-  ]
-};
-
-document.documentElement.style.setProperty("--flow-cols", String(Math.min(CONFIG.journey.length, 7)));
-document.title = CONFIG.pageTitle;
-document.getElementById("heroTitle").innerHTML = `${CONFIG.systemName}<br>公開操作デモ・画面一覧`;
-document.getElementById("heroCopy").textContent = CONFIG.heroCopy;
-document.getElementById("officialLink").href = CONFIG.officialUrl;
-document.getElementById("primaryDemoLink").href = CONFIG.primaryDemoUrl;
-document.getElementById("notice").textContent = CONFIG.notice;
-document.getElementById("screenIntro").textContent = CONFIG.screenIntro;
-document.getElementById("journeyIntro").textContent = CONFIG.journeyIntro;
-document.getElementById("footer").textContent = `${CONFIG.systemName}｜PUBLIC OPERATION DEMO V1.0`;
-
-document.getElementById("quickInfo").innerHTML = CONFIG.quickInfo.map(x =>
-  `<div><small>${x.label}</small><strong>${x.text}</strong></div>`
-).join("");
-
-document.getElementById("screenGrid").innerHTML = CONFIG.screens.map(x => `
-  <article class="card">
-    <div class="card-number">${x.step}</div>
-    <h3>${x.title}</h3>
-    <p>${x.description}</p>
-    <div class="pills">${x.tags.map(t => `<span>${t}</span>`).join("")}</div>
-    <div class="card-note">${x.note}</div>
-    <div class="card-actions">
-      <a class="open" href="${x.url}">${x.cta}</a>
-      <a class="official" href="${x.officialUrl}">説明</a>
-    </div>
-  </article>
-`).join("");
-
-document.getElementById("flowGrid").innerHTML = CONFIG.journey.map(x => `
-  <div class="flow-step${x.sameScreen ? " same" : ""}">
-    <b>${x.step}${x.sameScreen ? " / SAME SCREEN" : ""}</b>
-    <strong>${x.text}</strong>
-  </div>
-`).join("");
-</script>
-</body>
-</html>
+</body></html>
