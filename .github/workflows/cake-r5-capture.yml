@@ -1,0 +1,86 @@
+name: CAKE R5 LIVE SCREENSHOT CAPTURE
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/cake-r5-capture.yml'
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Playwright
+        run: |
+          npm init -y
+          npm install playwright@1.55.0
+          npx playwright install --with-deps chromium
+      - name: Capture current LIVE screens
+        run: |
+          cat > /tmp/capture.mjs <<'JS'
+          import { chromium } from 'playwright';
+          import fs from 'node:fs';
+          const BASE='https://dpromstk2000-lab.github.io/dpro-cake-line-liff/';
+          const out='r5-live-screens'; fs.mkdirSync(out,{recursive:true});
+          const browser=await chromium.launch({headless:true});
+          const report={base:BASE,startedAt:new Date().toISOString(),captures:[],errors:[],businessMutations:[]};
+          async function snap(name,path,selector=null,width=1440,height=1000,setup=null){
+            const context=await browser.newContext({viewport:{width,height}});
+            const page=await context.newPage();
+            const pageErrors=[]; const consoleErrors=[]; const mutations=[];
+            page.on('pageerror',e=>pageErrors.push(e.message));
+            page.on('console',m=>{if(m.type()==='error') consoleErrors.push(m.text())});
+            page.on('request',r=>{if(!['GET','HEAD','OPTIONS'].includes(r.method())) mutations.push({method:r.method(),url:r.url()})});
+            try{
+              await page.goto(BASE+path+(path.includes('?')?'&':'?')+'r5cap='+Date.now(),{waitUntil:'networkidle',timeout:60000});
+              await page.waitForFunction(()=>window.DPRO_TUTORIAL_CAKE_V11?.steps?.length===10,null,{timeout:20000});
+              if(setup) await setup(page);
+              if(selector){
+                const loc=page.locator(selector).first(); await loc.waitFor({state:'visible',timeout:15000});
+                await loc.screenshot({path:`${out}/${name}.png`});
+              } else {
+                await page.screenshot({path:`${out}/${name}.png`,fullPage:true});
+              }
+              report.captures.push({name,path:page.url(),selector,width,height,pageErrors,consoleErrors,mutations});
+              report.businessMutations.push(...mutations);
+            }catch(e){report.errors.push({name,detail:e?.stack||String(e)});}finally{await context.close();}
+          }
+          await snap('01-guide-center','demo-guide.html','#dproGuideCenter');
+          await snap('02-tutorial-step01','demo-guide.html',null,1440,1000,async p=>{
+            await p.evaluate(()=>localStorage.removeItem('dpro_tutorial_cake_v11_progress'));
+            await p.reload({waitUntil:'networkidle'});
+            await p.waitForFunction(()=>window.DPRO_TUTORIAL_CAKE_V11?.steps?.length===10);
+            await p.locator('#dproTutorialStart').click();
+            await p.locator('#dproTutorialCard:not([hidden])').waitFor();
+          });
+          await snap('03-customer-catalog','index.html?demo=1&v=CAKE-16','#catalogSection');
+          await snap('04-customer-search','index.html?demo=1&v=CAKE-16','#productSearch');
+          await snap('05-member-orders','member.html?demo=1','#orders');
+          await snap('06-member-tabs','member.html?demo=1','.tabs');
+          await snap('07-staff-summary','owner-ipad.html?demo=1','#summary');
+          await snap('08-staff-tabs','owner-ipad.html?demo=1','.tabs');
+          await snap('09-owner-login','owner.html?demo=1','body');
+          await snap('10-guide-mobile390','demo-guide.html','#dproGuideCenter',390,844);
+          await browser.close();
+          report.finishedAt=new Date().toISOString();
+          report.result=(report.errors.length===0&&report.businessMutations.length===0)?'PASS':'FAIL';
+          fs.writeFileSync(`${out}/capture-report.json`,JSON.stringify(report,null,2));
+          console.log(JSON.stringify(report,null,2));
+          if(report.result!=='PASS') process.exitCode=1;
+          JS
+          node /tmp/capture.mjs
+      - name: Upload LIVE screenshot evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cake-r5-live-screens
+          path: r5-live-screens/
+          if-no-files-found: error
