@@ -30,7 +30,7 @@ jobs:
       - name: Prepare embedded QA runner
         shell: bash
         run: |
-          cat > /tmp/cake-r3-live-qa.mjs.b64 <<'B64'
+          cat > cake-r3-live-qa.mjs.b64 <<'B64'
           aW1wb3J0IHsgY2hyb21pdW0gfSBmcm9tICdwbGF5d3JpZ2h0JzsKaW1wb3J0IGZzIGZyb20gJ25v
           ZGU6ZnMnOwoKY29uc3QgQkFTRT0naHR0cHM6Ly9kcHJvbXN0azIwMDAtbGFiLmdpdGh1Yi5pby9k
           cHJvLWNha2UtbGluZS1saWZmLyc7CmNvbnN0IE1BUktFUj0nRFBST19UVVRPUklBTF9DQUtFX1Yx
@@ -260,9 +260,9 @@ jobs:
           cmluZ2lmeShyZXBvcnQsbnVsbCwyKSk7CiAgaWYocmVwb3J0LnJlc3VsdCE9PSdQQVNTJylwcm9j
           ZXNzLmV4aXRDb2RlPTE7Cn0K
           B64
-          base64 -d /tmp/cake-r3-live-qa.mjs.b64 > /tmp/cake-r3-live-qa.mjs
+          base64 -d cake-r3-live-qa.mjs.b64 > cake-r3-live-qa.mjs
       - name: Exact-width public LIVE QA
-        run: node /tmp/cake-r3-live-qa.mjs
+        run: node cake-r3-live-qa.mjs
       - name: Upload QA evidence
         if: always()
         uses: actions/upload-artifact@v4
