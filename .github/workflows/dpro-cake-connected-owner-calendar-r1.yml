@@ -1,0 +1,144 @@
+name: DPRO CAKE connected owner calendar R1
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/dpro-cake-connected-owner-calendar-r1.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: cake-connected-owner-calendar-r1
+  cancel-in-progress: false
+jobs:
+  patch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser QA
+        run: |
+          python -m pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+      - name: Check Worker, patch and validate owner page
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,urllib.request,urllib.error
+          url='https://dpro-cake-line-api.dpromstk2000.workers.dev'
+          with urllib.request.urlopen(url+'/',timeout=20) as r:d=json.load(r)
+          assert d.get('version')=='CAKE-17-CALENDAR-R1-20261201','STOP: Worker R1 is not active; no owner.html changes'
+          try:
+           urllib.request.urlopen(url+'/api/admin/calendar-counts?date_from=2026-12-01&date_to=2026-12-01',timeout=20)
+          except urllib.error.HTTPError as e:
+           assert e.code==401, f'Expected unauthenticated 401, got {e.code}'
+          else:raise RuntimeError('STOP: authentication guard failed')
+          print('PASS: Worker version and anonymous access denial')
+          PY
+          python3 - <<'PATCH_PY'
+          from pathlib import Path
+          from html.parser import HTMLParser
+          from collections import Counter
+          import subprocess, re, sys
+          p=Path('owner.html'); original=p.read_text(encoding='utf-8'); s=original
+          base='3d82074c0e0e63a24a3479c1c38fba1bc3176877'
+          assert subprocess.check_output(['git','hash-object',str(p)],text=True).strip()==base,'STOP: owner baseline changed'
+          def rep(a,b):
+           global s
+           assert s.count(a)==1,(a[:130],s.count(a))
+           s=s.replace(a,b)
+          rep('</style>','    /* CAKE-CALENDAR-R1: existing palette, responsive week/month/day */\n    .cake-cal-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}\n    .cake-cal-tools .control{width:auto;min-width:120px;max-width:100%}\n    .cake-cal-title{font-size:22px;font-weight:850;margin:10px 0}\n    .cake-cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;min-width:0}\n    .cake-cal-grid.day{grid-template-columns:minmax(0,1fr)}\n    .cake-cal-weekday{text-align:center;font-weight:750;padding:5px 0;color:var(--muted);font-size:14px}\n    .cake-cal-cell{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:5px;min-width:0;min-height:91px;border:1px solid var(--line-strong);border-radius:11px;padding:9px;background:#fff;color:var(--ink);text-align:left}\n    .cake-cal-cell:hover{border-color:var(--berry)}.cake-cal-cell.outside{background:#f3ede7;color:#74665e}.cake-cal-cell.current{border:2px solid var(--berry)}\n    .cake-cal-cell strong{font-size:18px}.cake-cal-cell span{font-size:15px;font-weight:800;color:var(--berry2);overflow-wrap:anywhere}.cake-cal-cell:disabled{cursor:default;opacity:.65}\n    .cake-cal-return{margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap}\n    .cake-metric{display:block;text-align:left;color:inherit;border:1px solid var(--line);width:100%;min-width:0;overflow-wrap:anywhere;cursor:pointer}\n    .cake-metric:hover{border-color:var(--berry)}.cake-metric b{overflow-wrap:anywhere}\n    @media(max-width:620px){.cake-cal-grid{gap:3px}.cake-cal-cell{min-height:74px;padding:4px;border-radius:7px}.cake-cal-cell strong{font-size:15px}.cake-cal-cell span{font-size:12px}.cake-cal-weekday{font-size:12px}.cake-cal-title{font-size:19px}.cake-cal-tools .btn{padding:8px 11px}.cake-cal-tools .control{min-width:112px}.cake-cal-cell.current{border-width:2px}}\n\n  </style>')
+          rep('<button class="nav" data-view="orders"><span class="nav-icon">▤</span>予約一覧</button>','<button class="nav" data-view="orders"><span class="nav-icon">▤</span>予約一覧</button>\n        <button class="nav" data-view="calendar"><span class="nav-icon">▦</span>受取カレンダー</button>')
+          rep('</aside>\n\n      <main class="main">','<button class="nav" data-view="guide"><span class="nav-icon">?</span>操作ガイド</button>\n      </aside>\n\n      <main class="main">\n        <div class="cake-cal-return"><button id="cakeBackDashboard" class="btn sub hidden" type="button">← 今日の状況へ戻る</button><button id="cakeBackCalendar" class="btn sub hidden" type="button">← カレンダーへ戻る</button></div>')
+          rep('<div id="metrics" class="cards"></div>','<div id="metrics" class="cards"></div><div class="panel"><button class="btn sub" type="button" data-go="calendar">月間・週間・日別 受取カレンダー</button></div>')
+          rep('<section id="v-orders" class="view hidden">','        <section id="v-calendar" class="view hidden">\n          <div class="head"><div><h1>受取カレンダー</h1><p>取消済み・未受取を除く予約件数。日付を押すと受取日の予約一覧へ移動します。</p></div></div>\n          <div class="panel"><div class="cake-cal-tools"><button type="button" id="cakeCalPrev" class="btn sub">前へ</button><button type="button" id="cakeCalToday" class="btn sub">今日</button><button type="button" id="cakeCalNext" class="btn sub">次へ</button><select id="cakeCalMode" class="control" aria-label="カレンダー表示範囲"><option value="month">月間</option><option value="week">週間</option><option value="day">日別</option></select><button type="button" id="cakeCalRefresh" class="btn sub">更新</button></div>\n          <div id="cakeCalTitle" class="cake-cal-title"></div><p id="cakeCalStatus" role="status" aria-live="polite" class="muted"></p><div id="cakeCalGrid" class="cake-cal-grid"></div><p class="help">予約が多い場合は週間・日別で絞り込んでください。件数取得に失敗したときは未確認の数字を表示しません。</p></div>\n        </section>\n        <section id="v-guide" class="view hidden"><div class="head"><div><h1>操作ガイド</h1><p>店舗管理の基本操作</p></div></div><div class="panel"><h2>毎日の業務</h2><p>1. 今日の状況・受取カレンダーで予約を確認します。</p><p>2. 予約一覧・スタッフ画面で製作、支払い確認、受渡しを管理します。</p><p>3. 商品・写真・カタログ、日付別販売設定を管理します。</p><p>4. 営業時間・休日、店舗・予約設定を確認します。</p><p>5. 一括検査で接続状態を確認します。</p><p class="help">この管理画面は既存の管理者認証を使用します。公開DEMOと異なり、保存操作は接続中の店舗データに反映されます。</p></div></section>\n\n        <section id="v-orders" class="view hidden">')
+          rep('if(view==="daily")loadOverrides().catch(e=>toast(e.message,true))}','if(view==="daily")loadOverrides().catch(e=>toast(e.message,true));cakeAfterGo(view)}')
+          rep('$("metrics").innerHTML=values.map(([label,value,sub])=>`<div class="metric"><b>${esc(value)}</b><span>${esc(label)}</span><small>${esc(sub)}</small></div>`).join("")','$("metrics").innerHTML=values.map(([label,value,sub],i)=>`<button type="button" class="metric cake-metric" data-cake-metric="${i}"><b>${esc(value)}</b><span>${esc(label)}</span><small>${esc(sub)}</small></button>`).join("")')
+          rep('<option value="hidden">非公開のみ</option>','<option value="hidden">非公開のみ</option><option value="calendar-published">公開商品のみ</option><option value="calendar-sold">売切・停止のみ</option>')
+          rep('if(visibility==="hidden"&&(product.catalog_visible&&!product.is_archived))return false;','if(visibility==="hidden"&&(product.catalog_visible&&!product.is_archived))return false;if(visibility==="calendar-published"&&(!product.is_active||!product.catalog_visible||product.is_archived))return false;if(visibility==="calendar-sold"&&(!product.is_sold_out||product.is_archived))return false;')
+          rep('if(!dashboard)$("orderCount").textContent=`${orders.length}件`','if(!dashboard)$("orderCount").textContent=orders.length>=300?`${orders.length}件（一覧上限・検索で絞り込み）`:`${orders.length}件`')
+          rep('const saved=sessionStorage.getItem("cake_admin_key");','    let cakeCalDay=today(),cakeCalMode=\'month\',cakeCalRequest=0,cakeCalBack=false;\n    function cakeCalRange(day,mode){const first=day.slice(0,7)+\'-01\',anchor=mode===\'month\'?first:day;const weekday=new Date(anchor+\'T12:00:00Z\').getUTCDay();const start=mode===\'day\'?day:addDays(anchor,-weekday);const n=mode===\'month\'?42:mode===\'week\'?7:1;return{start,end:addDays(start,n-1),days:Array.from({length:n},(_,i)=>addDays(start,i))};}\n    function cakeCalMove(dir){if(cakeCalMode===\'month\'){const d=new Date(cakeCalDay.slice(0,7)+\'-01T12:00:00Z\');d.setUTCMonth(d.getUTCMonth()+dir);cakeCalDay=d.toISOString().slice(0,10)}else cakeCalDay=addDays(cakeCalDay,dir*(cakeCalMode===\'week\'?7:1));renderCakeCalendar()}\n    function cakeOrdersForDay(day,status=\'\'){ $(\'orderDate\').value=day;$(\'orderStatus\').value=status;$(\'orderQ\').value=\'\';go(\'orders\'); }\n    async function renderCakeCalendar(){const seq=++cakeCalRequest,day=cakeCalDay,mode=cakeCalMode,r=cakeCalRange(day,mode),grid=$(\'cakeCalGrid\'),status=$(\'cakeCalStatus\');grid.replaceChildren();grid.classList.toggle(\'day\',mode===\'day\');$(\'cakeCalTitle\').textContent=mode===\'month\'?day.slice(0,7).replace(\'-\',\'年\')+\'月\':mode===\'week\'?dateJa(r.start)+\' ～ \'+dateJa(r.end):dateJa(day);status.textContent=\'予約件数を取得しています…\';try{const d=await api(\'/api/admin/calendar-counts?\'+new URLSearchParams({date_from:r.start,date_to:r.end}),{cache:\'no-store\'});if(seq!==cakeCalRequest)return;if(d.ok!==true||d.calendar_version!==\'CAKE-CALENDAR-R1\'||d.date_from!==r.start||d.date_to!==r.end||!d.counts||!r.days.every(x=>Number.isSafeInteger(d.counts[x])&&d.counts[x]>=0)||r.days.reduce((n,x)=>n+d.counts[x],0)!==d.total)throw Error(\'集計APIの応答を確認できません。\');if(mode!==\'day\')for(const text of [\'日\',\'月\',\'火\',\'水\',\'木\',\'金\',\'土\']){const e=document.createElement(\'div\');e.className=\'cake-cal-weekday\';e.textContent=text;grid.append(e)}for(const date of r.days){const b=document.createElement(\'button\');b.type=\'button\';b.className=\'cake-cal-cell\'+(mode===\'month\'&&date.slice(0,7)!==day.slice(0,7)?\' outside\':\'\')+(date===today()?\' current\':\'\');b.setAttribute(\'aria-label\',dateJa(date)+\' 予約\'+d.counts[date]+\'件\');const n=document.createElement(\'strong\');n.textContent=mode===\'day\'?dateJa(date):String(Number(date.slice(-2)));const c=document.createElement(\'span\');c.textContent=d.counts[date]+\'件\';b.append(n,c);b.onclick=()=>{cakeCalBack=true;cakeOrdersForDay(date);};grid.append(b)}const sum=r.days.filter(x=>mode!==\'month\'||x.slice(0,7)===day.slice(0,7)).reduce((n,x)=>n+d.counts[x],0);status.textContent=\'表示期間の対象予約 \'+sum.toLocaleString(\'ja-JP\')+\'件（取消済み・未受取を除く）\';}catch(e){if(seq!==cakeCalRequest)return;grid.replaceChildren();status.textContent=\'取得できません：\'+(e.message||\'再取得してください。\');}}\n    function cakeMetricGo(i){cakeCalBack=false;if(i<3){cakeOrdersForDay(today(),[\'\',\'preparing\',\'ready\'][i]);return} $(\'productQ\').value=\'\';$(\'productMethod\').value=\'\';$(\'productCategory\').value=\'\';$(\'productVisibility\').value=i===3?\'calendar-published\':\'calendar-sold\';go(\'products\');renderProducts(); }\n    function cakeAfterGo(view){if(view!==\'calendar\')cakeCalRequest++;if(view!==\'orders\'&&view!==\'calendar\')cakeCalBack=false;$(\'cakeBackDashboard\').classList.toggle(\'hidden\',view===\'dashboard\');$(\'cakeBackCalendar\').classList.toggle(\'hidden\',view!==\'orders\'||!cakeCalBack);if(view===\'calendar\'){cakeCalBack=false;renderCakeCalendar()}}\n    $(\'cakeCalPrev\').onclick=()=>cakeCalMove(-1);$(\'cakeCalNext\').onclick=()=>cakeCalMove(1);$(\'cakeCalToday\').onclick=()=>{cakeCalDay=today();renderCakeCalendar()};$(\'cakeCalMode\').onchange=e=>{cakeCalMode=e.target.value;renderCakeCalendar()};$(\'cakeCalRefresh\').onclick=renderCakeCalendar;$(\'cakeBackDashboard\').onclick=()=>{cakeCalBack=false;go(\'dashboard\')};$(\'cakeBackCalendar\').onclick=()=>go(\'calendar\');$(\'metrics\').addEventListener(\'click\',e=>{const b=e.target.closest(\'[data-cake-metric]\');if(b)cakeMetricGo(Number(b.dataset.cakeMetric))});\n\n    const saved=sessionStorage.getItem("cake_admin_key");')
+          rep('(()=>{"use strict";','(()=>{"use strict";\n    if(new URLSearchParams(location.search).get("demo")==="1"){location.replace(new URL("owner-demo.html",location.href).href);return;}')
+          rep('CAKE-14-OWNER-CATALOG-MANAGEMENT-20260721','CAKE-17-OWNER-CALENDAR-R1-20261201')
+          class Parser(HTMLParser):
+           def __init__(self): super().__init__();self.ids=[];self.links=[];self.scripts=[];self.cur=None
+           def handle_starttag(self,t,a):
+            a=dict(a)
+            if 'id' in a:self.ids.append(a['id'])
+            if t=='a':self.links.append(a.get('href',''))
+            if t=='script' and 'src' not in a:self.cur=''
+           def handle_data(self,d):
+            if self.cur is not None:self.cur+=d
+           def handle_endtag(self,t):
+            if t=='script' and self.cur is not None:self.scripts.append(self.cur);self.cur=None
+          before=Parser();before.feed(original);after=Parser();after.feed(s)
+          assert len(after.ids)==len(set(after.ids)), 'Duplicate ID'
+          assert set(before.ids)<=set(after.ids), 'Existing ID removed'
+          assert Counter(before.links)==Counter(after.links),'Existing link changed'
+          for view in ['dashboard','orders','products','categories','daily','catalog','options','hours','settings','calendar','guide']: assert 'id="v-'+view+'"' in s,view
+          for js in after.scripts: subprocess.run(['node','--check','-'],input=js,text=True,check=True)
+          assert s.count('fetch(')==original.count('fetch('),'Unexpected new direct network operation'
+          assert s.count('X-Admin-Key')==original.count('X-Admin-Key'),'Existing authentication changed'
+          p.write_text(s,encoding='utf-8',newline='\n')
+          print('PASS: baseline guard, existing views/IDs/links, JS syntax, existing auth and fetch, calendar/guide/return')
+          PATCH_PY
+          python3 - <<'QA_PY'
+          from playwright.sync_api import sync_playwright,expect
+          from urllib.parse import urlparse,parse_qs
+          from pathlib import Path
+          from datetime import date,timedelta
+          import json
+          with sync_playwright() as w:
+           browser=w.chromium.launch(headless=True,args=['--no-sandbox'])
+           for width,height in [(1440,900),(820,1180),(390,844)]:
+            ctx=browser.new_context(viewport={'width':width,'height':height});page=ctx.new_page();errors=[];calls=[];bad=[];fail=[False]
+            page.on('pageerror',lambda e:errors.append(str(e)))
+            def mock(route):
+             req=route.request;u=urlparse(req.url);q=parse_qs(u.query)
+             if req.method=='OPTIONS':route.fulfill(status=204,headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET, OPTIONS','access-control-allow-headers':'content-type,x-admin-key'});return
+             if u.scheme=='file':route.continue_();return
+             if req.method!='GET' or not u.path.startswith('/api/admin/'):bad.append((req.method,u.path));route.abort();return
+             assert req.headers.get('x-admin-key')=='LOCAL_QA_ONLY'
+             calls.append((u.path,q));ans={'ok':True}
+             if u.path.endswith('/store-config'):ans.update(shop={'shop_name':'QA ONLY'},settings={},business_hours=[],closed_dates=[],categories=[],options=[])
+             elif u.path.endswith('/products'):ans['products']=[]
+             elif u.path.endswith('/dashboard'):ans['dashboard']={'today_orders':3,'preparing_orders':2,'ready_orders':1}
+             elif u.path.endswith('/orders'):ans['orders']=[]
+             elif u.path.endswith('/product-daily-overrides'):ans['overrides']=[]
+             elif u.path.endswith('/calendar-counts'):
+              if fail[0]:route.fulfill(status=503,content_type='application/json',body=json.dumps({'message':'QA集計エラー'}),headers={'access-control-allow-origin':'*'});return
+              f=date.fromisoformat(q['date_from'][0]);t=date.fromisoformat(q['date_to'][0]);counts={(f+timedelta(days=i)).isoformat():i+1 for i in range((t-f).days+1)};ans.update(calendar_version='CAKE-CALENDAR-R1',date_from=f.isoformat(),date_to=t.isoformat(),counts=counts,total=sum(counts.values()))
+             else:bad.append(u.path);route.abort();return
+             route.fulfill(status=200,content_type='application/json',body=json.dumps(ans),headers={'access-control-allow-origin':'*'})
+            page.route('**/*',mock);page.goto(Path('owner.html').resolve().as_uri());page.locator('#code').fill('LOCAL_QA_ONLY');page.locator('#loginBtn').click();expect(page.locator('#app')).to_be_visible();expect(page.locator('#metrics button')).to_have_count(5)
+            page.locator('.nav[data-view="calendar"]').click();expect(page.locator('.cake-cal-cell')).to_have_count(42);expect(page.locator('#cakeCalStatus')).to_contain_text('対象予約')
+            page.locator('#cakeCalMode').select_option('week');expect(page.locator('.cake-cal-cell')).to_have_count(7)
+            page.locator('#cakeCalMode').select_option('day');expect(page.locator('.cake-cal-cell')).to_have_count(1);page.locator('#cakeCalNext').click();expect(page.locator('.cake-cal-cell')).to_have_count(1)
+            page.locator('.cake-cal-cell').click();expect(page.locator('#v-orders')).to_be_visible();expect(page.locator('#cakeBackCalendar')).to_be_visible();assert page.locator('#orderDate').input_value()
+            page.locator('#cakeBackCalendar').click();expect(page.locator('.cake-cal-cell')).to_have_count(1)
+            fail[0]=True;page.locator('#cakeCalRefresh').click();expect(page.locator('#cakeCalStatus')).to_contain_text('取得できません');expect(page.locator('.cake-cal-cell')).to_have_count(0)
+            fail[0]=False;page.locator('#cakeBackDashboard').click();page.locator('[data-cake-metric="1"]').click();expect(page.locator('#v-orders')).to_be_visible();assert page.locator('#orderStatus').input_value()=='preparing'
+            page.locator('#cakeBackDashboard').click();page.locator('[data-cake-metric="3"]').click();expect(page.locator('#v-products')).to_be_visible();assert page.locator('#productVisibility').input_value()=='calendar-published'
+            page.locator('.nav[data-view="guide"]').click();expect(page.locator('#v-guide')).to_be_visible();assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 3'),f'overflow {width}'
+            assert not errors,errors;assert not bad,bad;print('PASS browser mock:',width,height,'monthly weekly daily; list return; error handling; cards; guide; no external API')
+            ctx.close()
+           browser.close()
+          QA_PY
+          git diff --check
+          git add -- owner.html
+          test "$(git diff --cached --name-only)" = owner.html
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'CAKE: authenticated production-ready calendar and owner navigation R1'
+          git push origin HEAD:main
+      - name: Request Pages publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST repos/${{ github.repository }}/pages/builds || echo 'Check Pages deployment separately'
