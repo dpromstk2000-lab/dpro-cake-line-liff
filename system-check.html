@@ -41,7 +41,10 @@
     @media(max-width:760px){.topin{align-items:flex-start}.toplinks .optional{display:none}.hero{grid-template-columns:1fr}.overview{grid-template-columns:repeat(2,1fr)}.checks,.links{grid-template-columns:1fr}.auth{grid-template-columns:1fr auto}.auth .field{grid-column:1/-1}.demo-grid,.completion{grid-template-columns:1fr}.steps{grid-template-columns:1fr 1fr}}
     @media(max-width:520px){.wrap{padding:14px 12px 70px}.topin{padding:8px 12px}.brand .small{display:none}.hero{padding:22px 18px}.overview{grid-template-columns:1fr 1fr}.metric:first-child{grid-column:1/-1}.steps,.demo-orders{grid-template-columns:1fr}.sectionhead{flex-direction:column}.sectionhead .btn{width:100%}.demo-actions .btn{width:100%}}
   </style>
-</head>
+<style>
+
+#cakeSupportEntry{font:inherit;font-weight:800;white-space:nowrap;border:1px solid #b5cde5;border-radius:10px;background:#f3f8ff;color:#17477b;padding:10px 14px;cursor:pointer;flex-shrink:0;min-height:44px}.side #cakeSupportEntry{width:100%;margin-top:10px}.demo-nav-bottom #cakeSupportEntry{margin-top:0}#cakeSupportEntry:focus-visible,#cakeSupportDialog button:focus-visible,#cakeSupportDialog a:focus-visible{outline:3px solid #3274b0;outline-offset:2px}#cakeSupportDialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;border:0;border-radius:16px;padding:20px;width:min(850px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:#fff;color:#1c2733;box-shadow:0 16px 60px #0005;z-index:99999;font:16px/1.5 system-ui,sans-serif}#cakeSupportDialog::backdrop{background:rgba(20,27,38,.5)}#cakeSupportDialog h2{margin:0 44px 6px 0;font-size:22px}#cakeSupportDialog p{margin:0 0 12px}#cakeSupportClose{position:absolute;right:12px;top:12px;border:0;border-radius:8px;background:#edf1f5;color:#243449;font:24px/1 system-ui;width:40px;height:40px;cursor:pointer}.cake-support-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.cake-support-card{display:flex;flex-direction:column;gap:7px;align-items:flex-start;justify-content:center;border:1px solid;border-radius:12px;padding:16px;min-height:132px;text-decoration:none;text-align:left;font:inherit;cursor:pointer;white-space:normal;overflow-wrap:anywhere}.cake-support-card strong{font-size:18px}.cake-support-card span{font-size:14px}.cake-blue{background:#f3f8ff;color:#17477b;border-color:#b5cde5}.cake-green{background:#f7fcf8;color:#174c3c;border-color:#b8d6c3}.cake-yellow{background:#fffbf2;color:#745016;border-color:#e6cfaa}@media(max-width:700px){#cakeSupportDialog{padding:14px}.cake-support-grid{grid-template-columns:1fr;gap:8px}.cake-support-card{min-height:0;padding:12px;gap:3px}}@media(max-width:960px){.side #cakeSupportEntry{width:auto;margin:3px 0}.side .demo-nav-bottom{display:flex;align-items:center;flex-shrink:0;margin:0;padding:0;border:0}.side .demo-nav-bottom>*{white-space:nowrap;flex-shrink:0}}
+</style></head>
 <body>
 <header class="top">
   <div class="topin">
@@ -50,7 +53,7 @@
       <a class="btn sub optional" data-demo-link data-path="owner.html" href="owner.html">PC管理</a>
       <a class="btn sub optional" data-demo-link data-path="owner-ipad.html" href="owner-ipad.html">スタッフ</a>
       <a class="btn sub" data-demo-link data-path="index.html" href="index.html">公開カタログ</a>
-    </div>
+    <button type="button" id="cakeSupportEntry" aria-haspopup="dialog">操作サポート</button></div>
   </div>
 </header>
 
@@ -320,5 +323,11 @@
   renderChecks();
 })();
 </script>
-</body>
+<script>
+(()=>{'use strict';const role="owner",isolated=false;const $=id=>document.getElementById(id),entry=$('cakeSupportEntry');if(!entry)return;
+const roleForView=()=>{if(!isolated)return role;const v=document.querySelector('.nav.active')?.dataset.view;return ['staff','customer','member'].includes(v)?v:'owner'};const viewForRole=r=>({owner:'dashboard',staff:'staff',customer:'customer',member:'member'})[r];
+const dlg=document.createElement('dialog');dlg.id='cakeSupportDialog';dlg.setAttribute('aria-labelledby','cakeSupportTitle');dlg.innerHTML='<button type="button" id="cakeSupportClose" aria-label="閉じる">×</button><h2 id="cakeSupportTitle">操作サポート</h2><p>目的に合わせてお選びください。</p><div class="cake-support-grid"><a class="cake-support-card cake-blue" id="cakeGuide" target="_blank" rel="noopener noreferrer"><strong>役割別操作ガイド</strong><b>調べる</b><span>必要な業務の手順を確認</span></a><button type="button" class="cake-support-card cake-green" id="cakeLearn"><strong>体験型チュートリアル</strong><b>覚える</b><span>実際の画面で操作を学ぶ</span></button><a class="cake-support-card cake-yellow" id="cakePrint" target="_blank" rel="noopener noreferrer"><strong>印刷用操作マニュアル</strong><b>印刷する</b><span>かんたん操作・詳細操作</span></a></div><p style="font-size:13px;margin:12px 0 0">体験は架空データ専用の独立DEMOです。スタッフ・お客様・会員は統合DEMO内の対応画面を使用します。</p>';document.body.append(dlg);
+let savedFocus,scroll,startingTour=false;entry.addEventListener('click',()=>{const r=roleForView();startingTour=false;savedFocus=document.activeElement;scroll={x:scrollX,y:scrollY};$('cakeGuide').href='cake-operation-guide.html?role='+r;$('cakePrint').href='cake-support-print.html?role='+r;dlg.showModal();$('cakeSupportClose').focus({preventScroll:true})});$('cakeSupportClose').onclick=()=>dlg.close();dlg.addEventListener('click',e=>{if(e.target===dlg){const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close()}});dlg.addEventListener('close',()=>{if(startingTour){startingTour=false;return}savedFocus?.focus({preventScroll:true});if(scroll)window.scrollTo({left:scroll.x,top:scroll.y,behavior:'instant'})});for(const id of ['cakeGuide','cakePrint'])$(id).addEventListener('click',()=>setTimeout(()=>dlg.close(),0));$('cakeLearn').onclick=()=>{const r=roleForView();dlg.close();window.open('owner-demo.html?view='+viewForRole(r)+'&support=1','_blank','noopener,noreferrer')};
+})();
+</script></body>
 </html>
