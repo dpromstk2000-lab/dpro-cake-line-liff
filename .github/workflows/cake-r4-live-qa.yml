@@ -1,10 +1,6 @@
+# R13C: historical legacy UI QA retained for evidence; automatic push trigger retired. Do not run against R13C.
 name: CAKE R4 LIVE QA
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'demo-guide.html'
-      - '.github/workflows/cake-r4-live-qa.yml'
   workflow_dispatch:
 permissions:
   contents: read

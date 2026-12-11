@@ -1,0 +1,155 @@
+name: DPRO CAKE R13C isolated browser QA
+on:
+  push:
+    branches: [cake-r13c-qa, main]
+    paths:
+      - '*.html'
+      - 'config.js'
+      - '.github/workflows/dpro-cake-r13c-support-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  r13c:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install isolated browser dependencies
+        run: |
+          python -m pip install playwright==1.55.0 pymupdf==1.26.4 beautifulsoup4==4.13.5
+          python -m playwright install --with-deps chromium
+          sudo apt-get install -y fonts-noto-cjk
+      - name: Check syntax and run isolated browser QA
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p r13c-qa-evidence
+          git rev-parse HEAD | tee r13c-qa-evidence/commit.txt
+          python - <<'PY_SYNTAX'
+          from bs4 import BeautifulSoup
+          from pathlib import Path
+          import subprocess,tempfile
+          for p in Path('.').glob('*.html'):
+              for i,script in enumerate(BeautifulSoup(p.read_text(),'html.parser').select('script:not([src])')):
+                  if script.string:
+                      with tempfile.NamedTemporaryFile(suffix='.js',mode='w') as f:
+                          f.write(script.string);f.flush();subprocess.run(['node','--check',f.name],check=True)
+          subprocess.run(['node','--check','config.js'],check=True)
+          PY_SYNTAX
+          python -m http.server 8765 --bind 127.0.0.1 > r13c-qa-evidence/http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8765/owner-demo.html >/dev/null && break; sleep 1; done
+          cat > /tmp/cake-r13c-qa.py <<'PY_QA'
+          from playwright.sync_api import sync_playwright
+          from pathlib import Path
+          import json,fitz
+          out=Path('r13c-qa-evidence');out.mkdir(exist_ok=True)
+          results=[];errors=[];requests=[];writes=[]
+          base='http://127.0.0.1:8765/'
+          def test(name,fn):
+           try:fn();results.append({'name':name,'status':'PASS'})
+           except Exception as e:results.append({'name':name,'status':'FAIL','error':str(e)[:1500]});print(name,'FAIL',str(e)[:500],flush=True)
+          def check(cond,msg):
+           if not cond:raise AssertionError(msg)
+          with sync_playwright() as p:
+           b=p.chromium.launch(args=['--no-sandbox','--disable-dev-shm-usage'])
+           ctx=b.new_context(viewport={'width':1440,'height':900},locale='ja-JP',service_workers='block',has_touch=True);ctx.set_default_timeout(10000)
+           def route(r):
+            if r.request.method not in ['GET','HEAD']:writes.append(r.request.method);r.abort();return
+            if not r.request.url.startswith(base):requests.append(r.request.url.split('?')[0]);r.abort();return
+            r.continue_()
+           ctx.route('**/*',route)
+           ctx.on('page',lambda pg:pg.on('pageerror',lambda e:errors.append(str(e))))
+           pg=ctx.new_page()
+           def login(view='dashboard',support=False):
+            pg.goto(base+'owner-demo.html?view='+view+('&support=1' if support else ''));pg.locator('#code').fill('1234');pg.locator('#loginBtn').click();pg.locator('#app').wait_for(state='visible');pg.wait_for_timeout(70)
+           def openpop():pg.locator('#cakeSupportEntry').click();pg.locator('#cakeSupportDialog').wait_for(state='visible')
+           for w,h in [(1440,900),(768,1024),(390,844),(320,640)]:
+            pg.set_viewport_size({'width':w,'height':h})
+            def modal():
+             login('orders');pg.locator('#orderDate').fill('2026-12-11');openpop();check(pg.locator('.cake-support-card').count()==3,'three cards');check(pg.locator('#cakeSupportEntry').count()==1,'single entry');d=pg.locator('#cakeSupportDialog').bounding_box();check(d['x']>=0 and d['x']+d['width']<=w+1,'modal width');cols=pg.locator('.cake-support-grid').evaluate('x=>getComputedStyle(x).gridTemplateColumns.split(" ").length');check(cols==(3 if w>700 else 1),'grid columns');pg.screenshot(path=str(out/f'popup-{w}.png'));pg.keyboard.press('Escape');check(not pg.locator('#cakeSupportDialog').is_visible(),'escape');check(pg.locator('#v-orders').is_visible(),'same view');check(pg.locator('#orderDate').input_value()=='2026-12-11','input value');pg.wait_for_timeout(70);check(pg.evaluate('document.activeElement.id')=='cakeSupportEntry','focus')
+            test(f'modal-{w}',modal)
+            for role,view,n in [('owner','orders',12),('staff','staff',3),('customer','customer',3),('member','member',2)]:
+             def tour():
+              login(view);openpop();pg.locator('#cakeLearn').click();pg.locator('#cakeTourCard').wait_for(state='visible');pg.wait_for_timeout(120)
+              for i in range(n):
+               card=pg.locator('#cakeTourCard').bounding_box();r=pg.locator('#cakeTourHighlight').bounding_box();check(card and r,f'missing step {i+1}');check(card['x']>=0 and card['y']>=0 and card['x']+card['width']<=w+1 and card['y']+card['height']<=h+1,f'outside {i+1} {card}');overlap=max(0,min(card['x']+card['width'],r['x']+r['width'])-max(card['x'],r['x']))*max(0,min(card['y']+card['height'],r['y']+r['height'])-max(card['y'],r['y']));check(overlap<1,f'overlap {i+1} {overlap}, target {r} card {card}')
+               if i==0:pg.screenshot(path=str(out/f'tour-{role}-{w}.png'))
+               pg.locator('#cakeTourNext').click();pg.wait_for_timeout(40)
+              check(not pg.locator('#cakeTourCard').is_visible(),'finish');check(pg.locator('#v-'+view).is_visible(),'restore')
+             test(f'tour-{role}-{w}',tour)
+            # Confirm the independent DEMO made no external or write requests.
+           test('demo-network-isolation',lambda:check(not requests and not writes,f'DEMO requests: {requests}, {writes}'))
+           # Actual pointer and touch movement; touch input via CDP Input.dispatchTouchEvent.
+           for w,h in [(390,844),(320,640)]:
+            def touchtest():
+             pg.set_viewport_size({'width':w,'height':h});login('orders');openpop();pg.locator('#cakeLearn').click();pg.wait_for_timeout(150)
+             box=pg.locator('#cakeTourHandle').bounding_box();old=pg.locator('#cakeTourCard').bounding_box();x=box['x']+box['width']/2;y=box['y']+box['height']/2
+             # Move toward the opposite vertical edge and verify card movement.
+             dy=80 if old['y']<h/2 else -80
+             session=ctx.new_cdp_session(pg)
+             session.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y,'id':1}]});session.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x,'y':y+dy,'id':1}]});session.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]});pg.wait_for_timeout(100)
+             new=pg.locator('#cakeTourCard').bounding_box();check(new is not None,'touch card');check(abs(new['y']-old['y'])>1 or abs(new['x']-old['x'])>1,'touch did not move')
+             check(new['x']>=0 and new['y']>=0 and new['x']+new['width']<=w+1 and new['y']+new['height']<=h+1,'drag bounds')
+             handle=pg.locator('#cakeTourHandle').bounding_box();x=handle['x']+20;y=handle['y']+10;session.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y,'id':2}]});session.send('Input.dispatchTouchEvent',{'type':'touchCancel','touchPoints':[]});pg.locator('#cakeTourEnd').click();check(pg.locator('#v-orders').is_visible(),'restore after touch cancel');session.detach()
+            test('touch-'+str(w),touchtest)
+           pg.set_viewport_size({'width':1440,'height':900})
+           def mouse_test():
+            login('orders');openpop();pg.locator('#cakeLearn').click();pg.wait_for_timeout(120);old=pg.locator('#cakeTourCard').bounding_box();h=pg.locator('#cakeTourHandle').bounding_box();x=h['x']+20;y=h['y']+10;pg.mouse.move(x,y);pg.mouse.down();pg.mouse.move(x+90,y+60,steps=5);pg.mouse.up();pg.wait_for_timeout(100);new=pg.locator('#cakeTourCard').bounding_box();check(abs(new['x']-old['x'])+abs(new['y']-old['y'])>1,'mouse movement');pg.locator('#cakeTourNext').click();pg.locator('#cakeTourPrev').click();pg.locator('.nav[data-view=calendar]').click();check(not pg.locator('#cakeTourCard').is_visible(),'manual nav ends');check(pg.locator('#v-calendar').is_visible(),'manual target');
+           test('mouse-and-manual-navigation',mouse_test)
+           for role,view in [('owner','dashboard'),('staff','staff'),('customer','customer'),('member','member')]:
+            def tabs():
+             login(view);openpop()
+             with pg.expect_popup() as pop:pg.locator('#cakeGuide').click()
+             child=pop.value;child.wait_for_load_state();check(child.url.endswith('?role='+role),'role guide');check(child.locator('button.active[data-role]').get_attribute('data-role')==role,'initial role');n=child.locator('#toc button').count();check(n>0,'tasks')
+             for i in range(n):child.locator('#toc button').nth(i).click();check(child.locator('#detail h3').inner_text()==child.locator('#toc button.active').inner_text(),'task matching')
+             child.locator('#closeTab').click();child.wait_for_event('close',timeout=2000) if not child.is_closed() else None
+             openpop()
+             with pg.expect_popup() as pop:pg.locator('#cakePrint').click()
+             child=pop.value;child.wait_for_load_state();check(child.locator('button.active[data-role]').get_attribute('data-role')==role,'initial print');child.evaluate('window.__prints=0;window.print=()=>window.__prints++')
+             for mode in ['quick','full']:
+              child.locator('#'+mode).click();child.locator('#printNow').click();path=out/f'{role}-{mode}.pdf';child.pdf(path=str(path),prefer_css_page_size=True,print_background=True);doc=fitz.open(path);check(len(doc)==1 if mode=='quick' else len(doc)>=1,'page count '+str(len(doc)));check(all(abs(x.rect.width-595)<2 and abs(x.rect.height-842)<2 for x in doc),'A4');check(all(len(x.get_text().strip())>30 for x in doc),'blank page');[x.get_pixmap(matrix=fitz.Matrix(1,1)).save(str(out/f'{role}-{mode}-{i+1}.png')) for i,x in enumerate(doc)];doc.close()
+             check(child.evaluate('window.__prints')==2,'print count');child.close();check(pg.locator('#v-'+view).is_visible(),'parent remains')
+            test('tabs-print-'+role,tabs)
+           for w,h in [(390,844),(320,640)]:
+            def mobile_guide():
+             pg.set_viewport_size({'width':w,'height':h});pg.goto(base+'cake-operation-guide.html?role=owner');check(pg.locator('#mobile').is_visible(),'mobile selector');
+             for role in ['owner','staff','customer','member']:
+              pg.locator('button[data-role='+role+']').click();n=pg.locator('#mobile option').count();
+              for i in range(n):pg.locator('#mobile').select_option(str(i));check(pg.locator('#detail h3').is_visible(),'mobile task');
+              check(pg.evaluate('document.documentElement.scrollWidth')<=w+1,'guide overflow');pg.screenshot(path=str(out/f'guide-{role}-{w}.png'))
+            test('mobile-guide-'+str(w),mobile_guide)
+           pg.set_viewport_size({'width':1440,'height':900})
+           def direct_tour():
+            pg.goto(base+'owner-demo.html?view=staff&support=1');check(pg.locator('#login').is_visible(),'login still required');pg.locator('#code').fill('9999');pg.locator('#loginBtn').click();check(pg.locator('#login').is_visible(),'wrong code refused');pg.locator('#code').fill('1234');pg.locator('#loginBtn').click();pg.locator('#cakeTourCard').wait_for(state='visible');check(pg.locator('#v-staff').is_visible(),'correct role');pg.locator('#cakeTourEnd').click()
+           test('direct-safe-demo-login',direct_tour)
+           for path,role in [('owner.html','owner'),('owner-ipad.html','staff'),('index.html','customer'),('member.html','member'),('system-check.html','owner')]:
+            def entrytest():
+             pg.goto(base+path,wait_until='domcontentloaded');pg.wait_for_timeout(150)
+             if path in ('owner.html','owner-ipad.html'):pg.evaluate("document.getElementById('app').classList.remove('hidden')")
+             check(pg.locator('#cakeSupportEntry').count()==1,'one entry');check(pg.locator('#dproTutorialLauncher').count()==0,'old launcher gone');openpop()
+             with pg.expect_popup() as pop:pg.locator('#cakeLearn').click()
+             ch=pop.value;ch.wait_for_load_state();check(ch.url.startswith(base+'owner-demo.html?'),'safe destination');check(ch.locator('#login').is_visible(),'no automatic login');ch.close()
+            test('entry-fixture-'+path,entrytest)
+           test('no-write-attempts',lambda:check(not writes,f'write requests: {writes}'))
+           test('no-page-errors',lambda:check(not errors,f'JS errors: {errors}'))
+           b.close()
+          print(json.dumps({'results':results,'errors':errors,'external_requests':requests,'writes':writes},ensure_ascii=False,indent=2));(out/'results.json').write_text(json.dumps({'results':results,'errors':errors,'external_requests':requests,'writes':writes},ensure_ascii=False,indent=2))
+          
+          if any(r["status"]!="PASS" for r in results): raise SystemExit(1)
+          PY_QA
+          python /tmp/cake-r13c-qa.py | tee r13c-qa-evidence/browser.log
+      - name: Upload QA evidence (including failures)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: CAKE-R13C-isolated-QA-${{ github.sha }}
+          path: r13c-qa-evidence/
+          retention-days: 14
